@@ -1,0 +1,9 @@
+{
+  "name": "omega-alerts",
+  "interval": "30s",
+  "rules": [
+    { "title": "High Error Rate", "expr": "rate(omega_errors_total[5m]) / clamp_min(rate(omega_requests_total[5m]),1) > 0.05", "for": "2m" },
+    { "title": "S3 Error Spike", "expr": "rate(omega_s3_errors_total[5m]) / clamp_min(rate(omega_s3_uploads_total[5m]),1) > 0.1", "for": "3m" },
+    { "title": "Upload Latency High", "expr": "omega_upload_duration_p95_seconds > 5", "for": "5m" }
+  ]
+}
