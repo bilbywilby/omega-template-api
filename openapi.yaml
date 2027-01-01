@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  title: Omega Template API
+  version: 1.4.0
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200": { description: OK }
+  /auth/register:
+    post:
+      summary: Register
+      responses:
+        "201": { description: Created }
+  /auth/login:
+    post:
+      summary: Login
+      responses:
+        "200": { description: OK }
+  /me:
+    get:
+      summary: Current user
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /me/audit:
+    get:
+      summary: My audit log
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /projects:
+    get:
+      summary: List projects
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create project
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Created }
+  /projects/{id}:
+    get:
+      summary: Get project
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    delete:
+      summary: Delete project
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+  /projects/{id}/assets:
+    get:
+      summary: List assets
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Upload asset
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Created }
+  /projects/{id}/assets/{assetId}:
+    get:
+      summary: Download asset
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    patch:
+      summary: Patch asset
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    delete:
+      summary: Delete asset
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+  /projects/{id}/assets/{assetId}/text:
+    get:
+      summary: Get asset text
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    put:
+      summary: Put asset text
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /projects/{id}/assets/{assetId}/raw:
+    put:
+      summary: Replace asset raw
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
