@@ -1,0 +1,23 @@
+name: grafana
+on:
+  pull_request:
+    paths: ['infra/grafana/**', 'grafana/dashboards/**']
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform validate
+        run: |
+          cd infra/grafana
+          terraform init -backend=false
+          terraform fmt -check -recursive || true
+          terraform validate
+      - name: Dashboard JSON lint
+        run: |
+          for f in grafana/dashboards/*.json; do
+            [ -f "$f" ] || continue
+            jq empty "$f" || { echo "bad JSON: $f"; exit 1; }
+          done

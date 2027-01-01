@@ -28,3 +28,23 @@ variable "refresh" {
   type    = string
   default = "30s"
 }
+
+variable "enable_git_sync" {
+  type    = bool
+  default = false
+}
+
+variable "git_sync_repo_url" {
+  type    = string
+  default = "https://github.com/bilbywilby/ez_API"
+}
+
+variable "git_sync_branch" {
+  type    = string
+  default = "main"
+}
+
+variable "git_sync_path" {
+  type    = string
+  default = "grafana/dashboards"
+}

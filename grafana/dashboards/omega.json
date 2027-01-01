@@ -1,0 +1,17 @@
+{
+  "title": "Omega API",
+  "panels": [
+    { "title": "RPS", "type": "timeseries", "targets": [{ "expr": "rate(omega_requests_total[1m])" }] },
+    { "title": "Error Rate", "type": "stat", "targets": [{ "expr": "rate(omega_errors_total[5m]) / clamp_min(rate(omega_requests_total[5m]),1) * 100" }], "fieldConfig": { "defaults": { "unit": "percent", "thresholds": { "steps": [{ "color": "green", "value": 0 }, { "color": "red", "value": 1 }] } } } },
+    { "title": "WS Clients", "type": "stat", "targets": [{ "expr": "omega_ws_clients" }] },
+    { "title": "Memory (RSS)", "type": "timeseries", "targets": [{ "expr": "omega_memory_rss_bytes / 1024 / 1024" }], "fieldConfig": { "defaults": { "unit": "Mbytes" } } },
+    { "title": "Uptime", "type": "stat", "targets": [{ "expr": "omega_uptime_seconds" }], "fieldConfig": { "defaults": { "unit": "s" } } },
+    { "title": "S3 ops/s", "type": "timeseries", "targets": [{ "expr": "rate(omega_s3_uploads_total[5m])" }] },
+    { "title": "S3 error %", "type": "stat", "targets": [{ "expr": "rate(omega_s3_errors_total[5m]) / clamp_min(rate(omega_s3_uploads_total[5m]),1) * 100" }], "fieldConfig": { "defaults": { "unit": "percent" } } },
+    { "title": "Webhook fail rate", "type": "timeseries", "targets": [{ "expr": "rate(omega_webhooks_failed_total[5m])" }] },
+    { "title": "Quota rejections", "type": "timeseries", "targets": [{ "expr": "rate(omega_quota_rejections_total[1h])" }] },
+    { "title": "Upload p95", "type": "timeseries", "targets": [{ "expr": "omega_upload_duration_p95_seconds" }], "fieldConfig": { "defaults": { "unit": "s" } } },
+    { "title": "Orphans cleaned", "type": "stat", "targets": [{ "expr": "omega_cleanup_orphans_total" }] },
+    { "title": "WS reauth failures", "type": "timeseries", "targets": [{ "expr": "rate(omega_ws_reauth_failures_total[5m])" }] }
+  ]
+}

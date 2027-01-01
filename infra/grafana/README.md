@@ -28,3 +28,11 @@ terraform apply -var="env=prod"
 - Keep panel IDs unique per dashboard.
 - `overwrite = true` keeps Terraform authoritative but will clobber manual UI edits.
 - Avoid PromQL/template collisions by not embedding `${...}` in queries unless escaped.
+
+## Git Sync (optional)
+
+`git_sync.tf` can provision a Grafana Git Sync repository connection (Terraform-managed) so Grafana pulls dashboards from `grafana/dashboards/` in the repo.
+
+- Enable with `-var="enable_git_sync=true"` (requires provider/support in Grafana).
+- Ownership rule: a dashboard is owned by exactly one tool (Terraform **or** Git Sync).
+- Infra (datasources/alerts/folders/contact points) stays in Terraform; dashboard JSON can be Git Sync-managed.
