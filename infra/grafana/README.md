@@ -18,22 +18,35 @@ terraform apply -var="env=prod"
 ## Files
 
 - `main.tf` – provider, Prometheus datasource (`prom-omega`), folder, dashboard (`templatefile` + `overwrite=true`), alert rule group, optional Slack contact point
-- `variables.tf` – `grafana_url`, `grafana_auth`, `prometheus_url`, `slack_webhook`, `env`, `refresh`
-- `dashboards/omega.json.tftpl` – dashboard template (Terraform `${...}` interpolation)
+- `git_sync.tf` – optional Git Sync repository connection (`enable_git_sync=true`)
+- `variables.tf` – `grafana_url`, `grafana_auth`, `prometheus_url`, `slack_webhook`, `env`, `refresh`, Git Sync vars
+- `dashboards/omega.json.tftpl` – Terraform-managed dashboard template (Terraform `${...}` interpolation)
 - `alerts/omega.rules.json` – alert rule reference
+
+## Ownership boundary (important)
+
+| Resource | Owner |
+|---|---|
+| Datasources / contact points / mute timings / notification policies | Terraform |
+| Alert rules (`grafana_rule_group`) | Terraform (Git Sync does **not** support alerts) |
+| Git Sync connection | Terraform |
+| Dashboard JSON / folder JSON under `grafana/dashboards/` | Git Sync (or Terraform per dashboard, never both) |
+
+- A dashboard is owned by exactly one tool. Use different UIDs.
+- Git Sync only manages dashboards and folders. Alerts/datasources/contact points are not supported by Git Sync.
+- If Terraform manages a dashboard, keep `overwrite = true`. If Git Sync manages it, do not create a Terraform `grafana_dashboard` for the same UID.
+- "Both changed" conflict: Git Sync rejects the UI save; pull/merge/push (or revert) to resolve.
+
+## Git Sync rules
+
+- Git Sync path: `grafana/dashboards` (configurable).
+- Every dashboard JSON needs a UID (`uid` classic, `metadata.name` CRD). Filename is cosmetic.
+- Keep `_folder.json` stable (`metadata.name` is immutable folder UID).
+- `workflows = ["branch"]` for prod review; `["write"]` for direct staging commits.
 
 ## Gotchas
 
 - Terraform `templatefile()` uses `${var}` (not Go `{{ .var }}`); escape a literal `${` as `$${`.
 - Keep panel IDs unique per dashboard.
 - `overwrite = true` keeps Terraform authoritative but will clobber manual UI edits.
-- Avoid PromQL/template collisions by not embedding `${...}` in queries unless escaped.
-
-## Git Sync (optional)
-
-`git_sync.tf` can provision a Grafana Git Sync repository connection (Terraform-managed) so Grafana pulls dashboards from `grafana/dashboards/` in the repo.
-
-- Enable with `-var="enable_git_sync=true"` (requires provider/support in Grafana).
-- Ownership rule: a dashboard is owned by exactly one tool (Terraform **or** Git Sync). Use different UIDs.
-- Infra (datasources/alerts/folders/contact points) stays in Terraform; dashboard JSON can be Git Sync-managed.
-- Git Sync requires a UID in every dashboard JSON (`uid` for classic, `metadata.name` for CRD). Keep `_folder.json` stable (immutable folder UID).
+- Deleting a Git Sync-managed folder can permanently delete alert rules inside it; keep alerts in non-synced/TF-managed folders.
