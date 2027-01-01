@@ -6,6 +6,9 @@ import { startCleanup } from "./cleanup.js";
 
 const PORT = Number(process.env.PORT) || 8080;
 const server = http.createServer(app);
+server.requestTimeout = 30_000;
+server.headersTimeout = 35_000;
+server.keepAliveTimeout = 5_000;
 
 initWs(server);
 startCleanup();

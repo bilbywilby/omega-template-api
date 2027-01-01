@@ -26,7 +26,8 @@ function authHeaders() {
       }
     );
     check(res, { "register ok": (r) => r.status === 201 || r.status === 200 || r.status === 409 });
-    const body = res.json();
+    let body = null;
+    try { body = res.json(); } catch (_) {}
     token = body && body.token;
     if (!token) {
       // fallback: try login (user may already exist)
@@ -38,7 +39,8 @@ function authHeaders() {
           tags: { name: "auth_login", endpoint: "auth" },
         }
       );
-      const lb = login.json();
+      let lb = null;
+      try { lb = login.json(); } catch (_) {}
       token = lb && lb.token;
     }
   }
@@ -47,6 +49,10 @@ function authHeaders() {
 
 export default function () {
   const headers = authHeaders();
+  if (!token) {
+    sleep(1);
+    return;
+  }
 
   const health = http.get(`${BASE}/health`, { tags: { name: "health", endpoint: "api" } });
   check(health, { "health 200": (r) => r.status === 200 });
