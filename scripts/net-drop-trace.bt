@@ -1,0 +1,36 @@
+#!/usr/bin/env bpftrace
+/*
+ * READ-ONLY bpftrace: bucket kfree_skb drops by reason and count tcp_drop callers.
+ * Guardrails: observation only; no writes, no sysctl, no packet mutation.
+ * Run as root. Requires bpftrace + BTF/kernel tracepoint support.
+ *
+ * Usage:
+ *   sudo bpftrace scripts/net-drop-trace.bt
+ *
+ * Notes:
+ * - If kfunc:tcp_drop is unavailable on your kernel, comment it out and rely on
+ *   tracepoint:skb:kfree_skb reason buckets.
+ * - XDP/early TC drops may happen before kfree_skb and will not appear here.
+ */
+
+tracepoint:skb:kfree_skb
+{
+  @reasons[args->reason] = count();
+  if (args->reason == 0) { @unspec_stack[kstack(3)] = count(); }
+}
+
+kfunc:tcp_drop
+{
+  @tcp_drop[comm, pid] = count();
+}
+
+interval:s:10
+{
+  printf("\n=== %s ===\n", strftime("%Y-%m-%dT%H:%M:%SZ", nsecs));
+  print(@reasons);
+  print(@tcp_drop);
+  print(@unspec_stack);
+  clear(@reasons);
+  clear(@tcp_drop);
+  clear(@unspec_stack);
+}
