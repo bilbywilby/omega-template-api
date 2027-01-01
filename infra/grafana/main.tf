@@ -37,7 +37,10 @@ resource "grafana_dashboard" "omega" {
   folder    = grafana_folder.omega.uid
   overwrite = true
   config_json = templatefile("${path.module}/dashboards/omega.json.tftpl", {
-    ds_uid = grafana_data_source.prometheus.uid
+    ds_uid        = grafana_data_source.prometheus.uid
+    dashboard_uid = "omega-${var.env}"
+    env           = var.env
+    refresh       = var.refresh
   })
 }
 

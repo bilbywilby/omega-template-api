@@ -18,3 +18,13 @@ variable "slack_webhook" {
   sensitive = true
   default   = ""
 }
+
+variable "env" {
+  type    = string
+  default = "prod"
+}
+
+variable "refresh" {
+  type    = string
+  default = "30s"
+}
