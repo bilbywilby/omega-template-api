@@ -17,9 +17,11 @@ terraform apply -var="env=prod"
 
 ## Files
 
-- `main.tf` – provider, Prometheus datasource (`prom-omega`), folder, dashboard (`templatefile` + `overwrite=true`), alert rule group, optional Slack contact point
+- `main.tf` – provider, Prometheus datasource (`prom-omega`), folder, dashboard (`templatefile` + `overwrite=true`), labeled alert rule group
+- `alerting.tf` – contact points (Slack/PagerDuty/email), mute timings, message template
+- `routing_trees.tf` – optional named routing trees (Grafana 13.2+, `enable_routing_trees=true`)
 - `git_sync.tf` – optional Git Sync repository connection (`enable_git_sync=true`)
-- `variables.tf` – `grafana_url`, `grafana_auth`, `prometheus_url`, `slack_webhook`, `env`, `refresh`, Git Sync vars
+- `variables.tf` – URLs/auth/env/refresh + alerting/Git Sync vars
 - `dashboards/omega.json.tftpl` – Terraform-managed dashboard template (Terraform `${...}` interpolation)
 - `alerts/omega.rules.json` – alert rule reference
 

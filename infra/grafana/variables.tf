@@ -48,3 +48,24 @@ variable "git_sync_path" {
   type    = string
   default = "grafana/dashboards"
 }
+
+variable "slack_channel" {
+  type    = string
+  default = "#omega-alerts"
+}
+
+variable "pagerduty_integration_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "ops_email" {
+  type      = string
+  default   = ""
+}
+
+variable "enable_routing_trees" {
+  type    = bool
+  default = false
+}

@@ -54,42 +54,70 @@ resource "grafana_rule_group" "omega" {
     name      = "High Error Rate"
     for       = "2m"
     condition = "C"
+    labels    = { severity = "warning", component = "api" }
 
     data {
       ref_id         = "A"
       datasource_uid = grafana_data_source.prometheus.uid
-      relative_time_range {
-        from = 300
-        to   = 0
-      }
+      relative_time_range { from = 300 to = 0 }
       model = jsonencode({
         expr  = "rate(omega_errors_total[5m]) / clamp_min(rate(omega_requests_total[5m]),1)"
         refId = "A"
       })
     }
-
     data {
       ref_id         = "C"
       datasource_uid = "__expr__"
-      relative_time_range {
-        from = 0
-        to   = 0
-      }
+      relative_time_range { from = 0 to = 0 }
+      model = jsonencode({ type = "math", expression = "$A > 0.05", refId = "C" })
+    }
+  }
+
+  rule {
+    name      = "S3 Error Spike"
+    for       = "3m"
+    condition = "C"
+    labels    = { severity = "critical", component = "s3" }
+
+    data {
+      ref_id         = "A"
+      datasource_uid = grafana_data_source.prometheus.uid
+      relative_time_range { from = 300 to = 0 }
       model = jsonencode({
-        type       = "math"
-        expression = "$A > 0.05"
-        refId      = "C"
+        expr  = "rate(omega_s3_errors_total[5m]) / clamp_min(rate(omega_s3_uploads_total[5m]),1)"
+        refId = "A"
       })
+    }
+    data {
+      ref_id         = "C"
+      datasource_uid = "__expr__"
+      relative_time_range { from = 0 to = 0 }
+      model = jsonencode({ type = "math", expression = "$A > 0.1", refId = "C" })
+    }
+  }
+
+  rule {
+    name      = "High Upload Latency"
+    for       = "5m"
+    condition = "C"
+    labels    = { severity = "warning", component = "s3" }
+
+    data {
+      ref_id         = "A"
+      datasource_uid = grafana_data_source.prometheus.uid
+      relative_time_range { from = 300 to = 0 }
+      model = jsonencode({
+        expr  = "omega_upload_duration_p95_seconds"
+        refId = "A"
+      })
+    }
+    data {
+      ref_id         = "C"
+      datasource_uid = "__expr__"
+      relative_time_range { from = 0 to = 0 }
+      model = jsonencode({ type = "math", expression = "$A > 5", refId = "C" })
     }
   }
 }
 
-# --- Contact point (optional) ---
-resource "grafana_contact_point" "slack" {
-  count = var.slack_webhook == "" ? 0 : 1
-  name  = "omega-slack"
-  slack {
-    url     = var.slack_webhook
-    channel = "#omega-alerts"
-  }
-}
+# Contact points/mute timings/routing trees are defined in alerting.tf
