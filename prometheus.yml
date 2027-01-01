@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+
+rule_files:
+  - "rules/omega.rules.yml"
+
+scrape_configs:
+  - job_name: 'omega-api'
+    metrics_path: /api/metrics
+    static_configs:
+      - targets: ['api:8080']
+        labels:
+          env: development

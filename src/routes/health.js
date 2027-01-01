@@ -1,6 +1,7 @@
 import { Router } from "express";
-import os from "node:os";
 import db from "../db.js";
+import { getMetrics, renderPrometheus } from "../metrics.js";
+import { getWsClientCount } from "../ws.js";
 
 const r = Router();
 const started = Date.now();
@@ -24,14 +25,11 @@ r.get("/ready", (req, res) => {
 });
 
 r.get("/metrics", (req, res) => {
-  const mem = process.memoryUsage();
-  res.json({
-    ok: true,
-    uptime_s: Math.floor(process.uptime()),
-    memory: { rss: mem.rss, heapUsed: mem.heapUsed, heapTotal: mem.heapTotal },
-    loadavg: os.loadavg(),
-    pid: process.pid,
-  });
+  const metrics = getMetrics({ wsClients: getWsClientCount() });
+  const wantsJson = req.query.format === "json" || (req.headers.accept || "").includes("application/json");
+  if (wantsJson) return res.json({ ok: true, ...metrics });
+  res.set("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+  res.send(renderPrometheus(metrics));
 });
 
 export default r;

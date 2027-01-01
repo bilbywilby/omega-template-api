@@ -113,3 +113,8 @@ export function closeWs() {
     setTimeout(resolve, 5000).unref();
   });
 }
+
+
+export function getWsClientCount() {
+  return wss ? wss.clients.size : 0;
+}

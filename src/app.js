@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { logger } from "./middleware/logger.js";
 import { apiLimiter } from "./middleware/rateLimit.js";
 import { requestId } from "./middleware/requestId.js";
+import { metricsMiddleware } from "./metrics.js";
 import authRoutes from "./routes/auth.js";
 import userRoutes from "./routes/users.js";
 import templateRoutes from "./routes/templates.js";
@@ -15,6 +16,7 @@ const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(requestId);
+app.use(metricsMiddleware);
 app.use(helmet());
 app.use((req, res, next) => {
   const origin = process.env.CORS_ORIGIN || "http://localhost:3000";

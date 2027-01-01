@@ -1,0 +1,20 @@
+groups:
+  - name: omega
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          rate(omega_errors_total[5m])
+          / clamp_min(rate(omega_requests_total[5m]), 1) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Error rate > 5% for 2m"
+
+      - alert: MemoryHigh
+        expr: omega_memory_rss_bytes > 500 * 1024 * 1024
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RSS > 500 MB for 5m"
