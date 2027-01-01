@@ -3,6 +3,7 @@ import { S3Client, GetObjectCommand, DeleteObjectCommand,
 import { Upload } from "@aws-sdk/lib-storage";
 import path from "node:path";
 import { S3NotFoundError, S3TransientError, S3Error } from "./errors.js";
+import { inc } from "./metrics.js";
 
 const s3 = new S3Client({
   region: process.env.AWS_REGION || "us-east-1",
@@ -24,6 +25,7 @@ const TRANSIENT_CODES = new Set([
 function classify(e) {
   const name = e?.name ?? "Error";
   const status = e?.$metadata?.httpStatusCode;
+  inc("s3_errors_total");
   if (name === "NoSuchKey") return new S3NotFoundError();
   if (TRANSIENT_CODES.has(name) || status === 503)
     return new S3TransientError(`S3 transient: ${name}`, { code: name });
@@ -58,6 +60,7 @@ export async function put(pid, vp, body) {
       partSize: 8 * 1024 * 1024,
       queueSize: 4,
     }).done();
+    inc("s3_uploads_total");
   } catch (e) {
     console.error("[s3:put]", e);
     throw classify(e);
@@ -69,6 +72,7 @@ export async function get(pid, vp) {
     const r = await s3.send(new GetObjectCommand({
       Bucket: BUCKET, Key: key(pid, vp),
     }));
+    inc("s3_downloads_total");
     return r.Body;
   } catch (e) {
     console.error("[s3:get]", e);

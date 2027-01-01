@@ -18,3 +18,29 @@ groups:
           severity: warning
         annotations:
           summary: "RSS > 500 MB for 5m"
+
+      - alert: S3ErrorSpike
+        expr: |
+          rate(omega_s3_errors_total[5m])
+          / clamp_min(rate(omega_s3_uploads_total[5m]), 1) > 0.1
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "S3 error rate > 10% for 3m"
+
+      - alert: WebhookFailures
+        expr: rate(omega_webhooks_failed_total[10m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Webhook failures > 5/s (10m window) for 5m"
+
+      - alert: UploadLatencyHigh
+        expr: omega_upload_duration_p95_seconds > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Upload p95 latency > 5s for 5m"

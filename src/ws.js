@@ -1,5 +1,6 @@
 import { WebSocketServer } from "ws";
 import jwt from "jsonwebtoken";
+import { inc } from "./metrics.js";
 
 let wss = null;
 const rooms = new Map(); // projectId -> Set<ws>
@@ -65,8 +66,10 @@ export function initWs(server) {
             const secret = process.env.JWT_SECRET || "dev-secret-change-me";
             const opts = { issuer: process.env.JWT_ISSUER || "OmegaApi", audience: process.env.JWT_AUDIENCE || "OmegaClient" };
             socket.user = jwt.verify(msg.token, secret, opts);
+            inc("ws_reauths_total");
             socket.send(JSON.stringify({ type: "reauth_ok" }));
           } catch {
+            inc("ws_reauth_failures_total");
             socket.send(JSON.stringify({ type: "reauth_rejected" }));
             socket.close(4002, "Reauth failed");
           }

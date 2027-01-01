@@ -2,6 +2,7 @@ import db from "../db.js";
 import { readFileStream, writeFile, deleteFile, renameFile, safePath } from "../storage.js";
 import { broadcast } from "../ws.js";
 import { toErrorBody } from "../errors.js";
+import { inc, observeUploadLatency } from "../metrics.js";
 
 const MAX_BYTES = Number(process.env.MAX_PROJECT_BYTES) || 50 * 1024 * 1024;
 const MAX_TEXT_BYTES = 5 * 1024 * 1024; // 5 MiB cap for /text endpoint
@@ -14,8 +15,10 @@ function checkQuota(projectId, incoming, existing = 0) {
   const row = db
     .prepare("SELECT COALESCE(SUM(size_bytes),0) AS total FROM assets WHERE project_id = ?")
     .get(projectId);
-  if (row.total - existing + incoming > MAX_BYTES)
+  if (row.total - existing + incoming > MAX_BYTES) {
+    inc("quota_rejections_total");
     throw new QuotaError(`Quota exceeded (${MAX_BYTES / 1024 / 1024} MB)`);
+  }
 }
 
 function handleError(res, e) {
@@ -38,11 +41,14 @@ export async function upload(req, res) {
     safePath(req.params.id, virtual_path);
     const buf = req.file?.buffer || Buffer.alloc(0);
     checkQuota(req.params.id, buf.length);
+    const t0 = Date.now();
     await writeFile(req.params.id, virtual_path, buf);
+    observeUploadLatency(Date.now() - t0);
     try {
       const r = db
         .prepare("INSERT INTO assets (project_id,user_id,virtual_path,asset_type,size_bytes) VALUES (?,?,?,?,?)")
         .run(req.params.id, req.user.sub, virtual_path, asset_type || "file", buf.length);
+      inc("assets_created_total");
       broadcast(req.params.id, "asset.created", { id: r.lastInsertRowid, virtual_path });
       res.status(201).json({ id: r.lastInsertRowid, virtual_path, asset_type });
     } catch (dbErr) {
@@ -110,6 +116,7 @@ export async function remove(req, res) {
     console.error("[remove:deleteFile]", e);
   }
   db.prepare("DELETE FROM assets WHERE id=?").run(a.id);
+  inc("assets_deleted_total");
   broadcast(a.project_id, "asset.deleted", { id: a.id, virtual_path: a.virtual_path });
   res.status(204).end();
 }
@@ -164,7 +171,9 @@ export async function putText(req, res) {
   try {
     const incoming = Buffer.byteLength(text);
     checkQuota(a.project_id, incoming, a.size_bytes);
+    const t0 = Date.now();
     await writeFile(a.project_id, a.virtual_path, text);
+    observeUploadLatency(Date.now() - t0);
     try {
       db.prepare("UPDATE assets SET size_bytes=? WHERE id=?").run(incoming, a.id);
     } catch (dbErr) {
@@ -185,7 +194,9 @@ export async function putRaw(req, res) {
   try {
     const buf = req.file?.buffer || Buffer.alloc(0);
     checkQuota(a.project_id, buf.length, a.size_bytes);
+    const t0 = Date.now();
     await writeFile(a.project_id, a.virtual_path, buf);
+    observeUploadLatency(Date.now() - t0);
     try {
       db.prepare("UPDATE assets SET size_bytes=? WHERE id=?").run(buf.length, a.id);
     } catch (dbErr) {

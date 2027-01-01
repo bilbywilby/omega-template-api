@@ -1,5 +1,6 @@
 import db from "./db.js";
 import { deleteFile, listFiles, exists } from "./storage.js";
+import { inc } from "./metrics.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -42,6 +43,7 @@ async function sweep() {
             if (isRecent(item)) { console.log(`[cleanup] skip recent orphan: ${id}/${item.virtual_path}`); continue; }
             console.log(`[cleanup] orphan: ${id}/${item.virtual_path}`);
             await deleteFile(id, item.virtual_path).catch(() => {});
+            inc("cleanup_orphans_total");
           }
           marker = page.next;
         } while (marker);
@@ -59,6 +61,7 @@ async function sweep() {
           if (isRecent(item)) { console.log(`[cleanup] skip recent orphan: ${pid}/${item.virtual_path}`); continue; }
           console.log(`[cleanup] orphan: ${pid}/${item.virtual_path}`);
           await deleteFile(pid, item.virtual_path).catch(() => {});
+          inc("cleanup_orphans_total");
         }
       }
     }
