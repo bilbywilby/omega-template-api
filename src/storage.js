@@ -67,21 +67,49 @@ async function fsRename(projectId, oldVp, newVp) {
   await fsp.rename(src.resolved, dst.resolved);
 }
 
+async function fsExists(projectId, virtualPath) {
+  const { resolved } = safePath(projectId, virtualPath);
+  return fs.existsSync(resolved);
+}
+
+async function fsList(projectId, { prefix = "", marker = "", limit = 100 } = {}) {
+  const base = projectDir(projectId);
+  const files = await walk(base);
+  const all = files.map((f) => {
+    const rel = path.relative(base, f).split(path.sep).join("/");
+    const st = fs.statSync(f);
+    return { virtual_path: rel, size_bytes: st.size, last_modified: st.mtime.toISOString() };
+  }).filter((x) => !prefix || x.virtual_path.startsWith(prefix))
+    .sort((a, b) => a.virtual_path.localeCompare(b.virtual_path));
+  const start = marker ? Math.max(0, all.findIndex((x) => x.virtual_path > marker)) : 0;
+  const page = all.slice(start, start + limit);
+  const next = start + limit < all.length ? page[page.length - 1]?.virtual_path ?? null : null;
+  return { items: page, next };
+}
+
+async function walk(dir) {
+  const out = [];
+  let entries;
+  try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of entries) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...await walk(full));
+    else out.push(full);
+  }
+  return out;
+}
+
 // --- S3 implementation (lazy import) ---
 async function s3() {
   return await import("./storage-s3.js");
 }
 
 function s3ReadStream(projectId, virtualPath) {
-  // Return a PassThrough-like wrapper: we need to return a stream synchronously-ish.
-  // But s3.get is async. assetController expects a stream with .pipe() and .on().
-  // We'll return a Readable that defers.
   const out = new Readable({ read() {} });
   (async () => {
     try {
       const mod = await s3();
       const body = await mod.get(projectId, virtualPath);
-      // body is a web stream / readable in Node
       if (body && typeof body.pipe === "function") {
         body.pipe(out);
       } else if (body && Symbol.asyncIterator in body) {
@@ -115,6 +143,26 @@ async function s3Rename(projectId, oldVp, newVp) {
   await mod.copyAndDelete(projectId, oldVp, newVp);
 }
 
+async function s3Exists(projectId, virtualPath) {
+  try {
+    const mod = await s3();
+    const body = await mod.get(projectId, virtualPath);
+    if (body && typeof body.destroy === "function") body.destroy();
+    else if (body && Symbol.asyncIterator in body) {
+      for await (const _ of body) { break; }
+    }
+    return true;
+  } catch (e) {
+    if (e?.code === "S3_NOT_FOUND" || e?.status === 404) return false;
+    throw e;
+  }
+}
+
+async function s3List(projectId, opts) {
+  const mod = await s3();
+  return mod.list(projectId, opts);
+}
+
 // --- Public API ---
 export function readFileStream(projectId, virtualPath) {
   if (driver() === "s3") return s3ReadStream(projectId, virtualPath);
@@ -134,4 +182,14 @@ export async function deleteFile(projectId, virtualPath) {
 export async function renameFile(projectId, oldVp, newVp) {
   if (driver() === "s3") return s3Rename(projectId, oldVp, newVp);
   return fsRename(projectId, oldVp, newVp);
+}
+
+export async function exists(projectId, virtualPath) {
+  if (driver() === "s3") return s3Exists(projectId, virtualPath);
+  return fsExists(projectId, virtualPath);
+}
+
+export async function listFiles(projectId, opts) {
+  if (driver() === "s3") return s3List(projectId, opts);
+  return fsList(projectId, opts);
 }

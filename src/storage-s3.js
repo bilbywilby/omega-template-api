@@ -131,6 +131,7 @@ export async function list(pid, { prefix = "", marker = "", limit = 100 } = {}) 
       items: (r.Contents || []).map((o) => ({
         virtual_path: o.Key.replace(`projects/${n}/`, ""),
         size_bytes: o.Size,
+        last_modified: o.LastModified ? new Date(o.LastModified).toISOString() : null,
       })),
       next: r.IsTruncated ? r.NextContinuationToken : null,
     };

@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file=.env --watch src/index.js",
-    "start": "node --env-file=.env src/index.js",
+    "dev": "node --env-file-if-exists=.env --watch src/index.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -36,5 +36,8 @@
       "better-sqlite3",
       "esbuild"
     ]
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
