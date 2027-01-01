@@ -52,3 +52,11 @@ terraform apply -var="env=prod"
 - Keep panel IDs unique per dashboard.
 - `overwrite = true` keeps Terraform authoritative but will clobber manual UI edits.
 - Deleting a Git Sync-managed folder can permanently delete alert rules inside it; keep alerts in non-synced/TF-managed folders.
+
+## Alerting constraints
+
+- Git Sync does not manage alerts/contact points/datasources (Terraform only).
+- A rule is assigned to exactly one routing tree (`notification_settings`); unassigned rules use the default tree. No cross-tree chaining/fall-through.
+- `continue` is intra-tree only (sibling routes in the same tree).
+- `grafana_notification_policy` is a singleton default tree; prefer named routing trees where supported.
+- `disable_provenance=true` allows UI edits but risks Terraform drift.

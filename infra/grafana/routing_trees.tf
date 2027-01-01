@@ -1,5 +1,6 @@
 # Optional: Grafana 13.2+ named routing trees.
 # Enable only when the provider/resources are available in your environment.
+# Note: no cross-tree chaining. A rule targets one tree; continue is intra-tree only.
 resource "grafana_apps_notifications_routingtree_v1beta1" "default" {
   count = var.enable_routing_trees ? 1 : 0
 
