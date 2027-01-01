@@ -1,0 +1,61 @@
+name: Load Test
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Base URL (e.g. https://staging.example.com/api)"
+        required: false
+        default: "http://localhost:8080/api"
+  push:
+    branches: [main, master]
+    paths:
+      - "src/**"
+      - "tests/load/**"
+      - ".github/workflows/load-test.yml"
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Start API
+        run: |
+          mkdir -p data storage
+          node --env-file-if-exists=.env src/index.js &
+          echo $! > /tmp/api.pid
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8080/api/health && break
+            sleep 1
+          done
+        env:
+          PORT: 8080
+          JWT_SECRET: ci-load-test-secret
+          STORAGE_DRIVER: fs
+          STORAGE_ROOT: ./storage
+          DB_PATH: ./data/omega.db
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Run k6
+        uses: grafana/run-k6-action@v1
+        with:
+          path: tests/load/api.js
+          flags: --env BASE_URL=${{ inputs.base_url || 'http://localhost:8080/api' }} --env VUS=10 --env DURATION=30s
+
+      - name: Stop API
+        if: always()
+        run: |
+          if [ -f /tmp/api.pid ]; then kill $(cat /tmp/api.pid) || true; fi
