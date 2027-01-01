@@ -2,6 +2,10 @@
 
 Manage Grafana datasource/folder/dashboard/alerts via the `grafana/grafana` provider.
 
+## Pattern
+
+Uses `templatefile()` for the dashboard (`dashboards/omega.json.tftpl`) so the Prometheus datasource UID is injected from Terraform (`prom-omega`). This keeps the dashboard portable while avoiding UID drift.
+
 ## Apply
 
 ```bash
@@ -13,15 +17,14 @@ terraform apply
 
 ## Files
 
-- `main.tf` – provider, Prometheus datasource, folder, dashboard, alert rule group, optional Slack contact point
+- `main.tf` – provider, Prometheus datasource (`prom-omega`), folder, dashboard (`templatefile` + `overwrite=true`), alert rule group, optional Slack contact point
 - `variables.tf` – `grafana_url`, `grafana_auth`, `prometheus_url`, `slack_webhook`
-- `dashboards/omega.json` – dashboard (fixed uid `omega-api-main`, datasource uid `prometheus-main`)
-- `alerts/omega.rules.json` – alert rule reference (source of truth in Prometheus rules; Grafana rule group also defined in `main.tf`)
+- `dashboards/omega.json.tftpl` – dashboard template (datasource uid via `{{ .ds_uid }}`)
+- `alerts/omega.rules.json` – alert rule reference
 
-## Import existing
+## Gotchas
 
-```bash
-terraform import grafana_data_source.prometheus prometheus-main
-terraform import grafana_folder.omega omega-api
-terraform import grafana_dashboard.omega omega-api-main
-```
+- Keep panel IDs unique per dashboard.
+- Keep `uid` in dashboard JSON.
+- Use `overwrite = true` to prevent drift.
+- Escape PromQL `{{ }}` as `{{{{ }}}}` inside `.tftpl` files.

@@ -1,0 +1,22 @@
+{
+  "uid": "omega-api-main",
+  "title": "Omega API",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    { "id": 1, "title": "RPS", "type": "timeseries", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "rate(omega_requests_total[1m])" }], "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 } },
+    { "id": 2, "title": "Error Rate", "type": "stat", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "rate(omega_errors_total[5m]) / clamp_min(rate(omega_requests_total[5m]),1) * 100" }], "fieldConfig": { "defaults": { "unit": "percent" } }, "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 } },
+    { "id": 3, "title": "WS Clients", "type": "stat", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "omega_ws_clients" }], "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 } },
+    { "id": 4, "title": "Memory (RSS)", "type": "timeseries", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "omega_memory_rss_bytes / 1024 / 1024" }], "fieldConfig": { "defaults": { "unit": "Mbytes" } }, "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 } },
+    { "id": 5, "title": "Uptime", "type": "stat", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "omega_uptime_seconds" }], "fieldConfig": { "defaults": { "unit": "s" } }, "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 } },
+    { "id": 6, "title": "S3 ops/s", "type": "timeseries", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "rate(omega_s3_uploads_total[5m])" }], "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 } },
+    { "id": 7, "title": "S3 error %", "type": "stat", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "rate(omega_s3_errors_total[5m]) / clamp_min(rate(omega_s3_uploads_total[5m]),1) * 100" }], "fieldConfig": { "defaults": { "unit": "percent" } }, "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 } },
+    { "id": 8, "title": "Webhook fail rate", "type": "timeseries", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "rate(omega_webhooks_failed_total[5m])" }], "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 } },
+    { "id": 9, "title": "Quota rejections", "type": "timeseries", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "rate(omega_quota_rejections_total[1h])" }], "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 } },
+    { "id": 10, "title": "Upload p95", "type": "timeseries", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "omega_upload_duration_p95_seconds" }], "fieldConfig": { "defaults": { "unit": "s" } }, "gridPos": { "h": 8, "w": 8, "x": 0, "y": 24 } },
+    { "id": 11, "title": "Orphans cleaned", "type": "stat", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "omega_cleanup_orphans_total" }], "gridPos": { "h": 8, "w": 8, "x": 8, "y": 24 } },
+    { "id": 12, "title": "WS reauth failures", "type": "timeseries", "datasource": { "type": "prometheus", "uid": "{{ .ds_uid }}" }, "targets": [{ "refId": "A", "expr": "rate(omega_ws_reauth_failures_total[5m])" }], "gridPos": { "h": 8, "w": 8, "x": 16, "y": 24 } }
+  ]
+}

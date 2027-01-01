@@ -16,7 +16,7 @@ provider "grafana" {
 resource "grafana_data_source" "prometheus" {
   type       = "prometheus"
   name       = "Prometheus"
-  uid        = "prometheus-main"
+  uid        = "prom-omega"
   url        = var.prometheus_url
   is_default = true
 
@@ -32,10 +32,13 @@ resource "grafana_folder" "omega" {
   uid   = "omega-api"
 }
 
-# --- Dashboard (from file) ---
+# --- Dashboard (from template) ---
 resource "grafana_dashboard" "omega" {
-  folder      = grafana_folder.omega.uid
-  config_json = file("${path.module}/dashboards/omega.json")
+  folder    = grafana_folder.omega.uid
+  overwrite = true
+  config_json = templatefile("${path.module}/dashboards/omega.json.tftpl", {
+    ds_uid = grafana_data_source.prometheus.uid
+  })
 }
 
 # --- Alert rule group ---
@@ -57,7 +60,7 @@ resource "grafana_rule_group" "omega" {
         to   = 0
       }
       model = jsonencode({
-        expr = "rate(omega_errors_total[5m]) / clamp_min(rate(omega_requests_total[5m]),1)"
+        expr  = "rate(omega_errors_total[5m]) / clamp_min(rate(omega_requests_total[5m]),1)"
         refId = "A"
       })
     }
@@ -70,9 +73,9 @@ resource "grafana_rule_group" "omega" {
         to   = 0
       }
       model = jsonencode({
-        type = "math"
+        type       = "math"
         expression = "$A > 0.05"
-        refId = "C"
+        refId      = "C"
       })
     }
   }
